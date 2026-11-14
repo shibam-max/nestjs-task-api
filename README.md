@@ -1,6 +1,6 @@
-# NestJS Task API
+# Taskflow AI
 
-A production-style REST API built with **NestJS**, **PostgreSQL** and **TypeORM**, with JWT authentication, per-user data isolation, validation, pagination, Swagger docs, Docker and CI.
+A full-stack task workspace with a LangGraph-powered assistant, built with React, NestJS and PostgreSQL. The assistant can list, create and update only the signed-in user's tasks.
 
 ## Features
 
@@ -12,28 +12,36 @@ A production-style REST API built with **NestJS**, **PostgreSQL** and **TypeORM*
 - **PostgreSQL design:** UUID keys, enum columns, a composite index on `(ownerId, status)`, cascade delete.
 - **API docs:** Swagger UI at `/docs`.
 - **Health check:** `/api/health` verifies the database connection.
+- **AI assistant:** LangGraph agent with task tools, powered by an OpenAI chat model.
+- **Web app:** responsive React workspace with authentication, task management and AI chat.
 - **Testing:** unit tests for the service layer with Jest and a mocked repository.
 - **DevOps:** Dockerfile (multi-stage), docker-compose with PostgreSQL, GitHub Actions CI.
 
 ## Tech stack
 
-NestJS 10 · TypeScript · PostgreSQL 16 · TypeORM · Passport JWT · class-validator · Swagger · Jest · Docker
+React · Vite · TypeScript · NestJS 10 · LangChain · LangGraph · OpenAI · PostgreSQL 16 · TypeORM · Passport JWT · Swagger · Docker
 
 ## Run locally
 
 ```bash
-cp .env.example .env
-docker compose up -d db      # start PostgreSQL
+Copy-Item .env.example .env
+docker compose up -d db
 npm install
-npm run start:dev            # http://localhost:3000/api, docs at http://localhost:3000/docs
+npm --prefix web install
+npm run start:dev
+npm run start:web
 ```
 
-Or run everything in Docker:
+Open the web app at `http://localhost:5173`; the API is at `http://localhost:3000/api` and Swagger docs at `http://localhost:3000/docs`. For AI chat, add an OpenAI API key to `.env` as `OPENAI_API_KEY`.
+
+Or run the full stack in Docker:
 
 ```bash
-cp .env.example .env
+Copy-Item .env.example .env
 docker compose up --build
 ```
+
+The Docker web service is available at `http://localhost:5173`.
 
 ## API
 
@@ -47,6 +55,7 @@ docker compose up --build
 | POST | `/api/tasks` | Create a task |
 | PATCH | `/api/tasks/:id` | Update a task |
 | DELETE | `/api/tasks/:id` | Delete a task |
+| POST | `/api/assistant/chat` | Chat with the authenticated task assistant |
 | GET | `/api/health` | Health and database check |
 
 Send the token as `Authorization: Bearer <token>` on task endpoints.

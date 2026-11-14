@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "outDir": "./node_modules/.vite-typecheck",
+    "tsBuildInfoFile": "./node_modules/.vite-typecheck/tsconfig.node.tsbuildinfo"
+  },
+  "include": ["vite.config.ts"]
+}
