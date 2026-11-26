@@ -63,8 +63,13 @@ Send the token as `Authorization: Bearer <token>` on task endpoints.
 ## Tests
 
 ```bash
+npm run build
 npm test
+npm ci --prefix web
+npm --prefix web run build
 ```
+
+The CI workflow builds and tests the API and type-checks/builds the web app.
 
 ## Notes
 
