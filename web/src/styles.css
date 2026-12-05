@@ -137,6 +137,16 @@ h1, h2, h3, p { margin-top: 0; }
 .thinking i:nth-child(2) { animation-delay: .2s; }.thinking i:nth-child(3) { animation-delay: .4s; }
 .modal-backdrop { position: fixed; z-index: 10; inset: 0; padding: 20px; display: grid; place-items: center; background: #17241db8; animation: fade .16s ease; }
 .task-modal { width: min(100%, 430px); padding: 23px; border: 1px solid #e5e9e2; border-radius: 9px; background: #fff; box-shadow: 0 18px 65px #101a142a; animation: rise .2s ease both; }
+.breakdown-modal { width: min(100%, 580px); max-height: min(85vh, 760px); overflow-y: auto; }
+.breakdown-source { margin: -10px 0 16px; color: #78827b; font-size: 11px; line-height: 1.6; }
+.breakdown-source strong { color: #344239; }
+.breakdown-steps { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.breakdown-steps li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px; border: 1px solid #e9ede8; border-radius: 6px; }
+.breakdown-step-copy { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.breakdown-step-copy strong { color: #344239; font-size: 11px; }
+.breakdown-step-copy span { color: #78827b; font-size: 10px; line-height: 1.5; }
+.breakdown-step-copy small { color: #8a948c; font-size: 9px; text-transform: capitalize; }
+.breakdown-steps .primary-button, .breakdown-steps .secondary-button { flex: 0 0 auto; min-height: 33px; padding: 0 10px; font-size: 10px; }
 .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
 .modal-header h2 { margin: 6px 0 0; font: 700 18px 'Manrope', sans-serif; }
 .field-label { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; color: #5e6b62; font-size: 10px; font-weight: 600; }

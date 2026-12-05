@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 
 export class AssistantChatDto {
   @ApiProperty({ maxLength: 4000 })
@@ -7,4 +7,10 @@ export class AssistantChatDto {
   @MinLength(1)
   @MaxLength(4000)
   message: string;
+}
+
+export class AssistantBreakdownDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  taskId: string;
 }

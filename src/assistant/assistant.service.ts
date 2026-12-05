@@ -17,6 +17,44 @@ export class AssistantService {
     private readonly tasksService: TasksService,
   ) {}
 
+  async breakdown(ownerId: string, taskId: string) {
+    const apiKey = this.config.get<string>('OPENAI_API_KEY');
+    if (!apiKey) {
+      throw new ServiceUnavailableException('The AI assistant is not configured');
+    }
+
+    const task = await this.tasksService.findOne(ownerId, taskId);
+    const model = new ChatOpenAI({
+      apiKey,
+      model: this.config.get<string>('OPENAI_MODEL', 'gpt-4o-mini'),
+      temperature: 0,
+    });
+    const breakdownSchema = z.object({
+      steps: z.array(z.object({
+        title: z.string().min(1).max(200),
+        description: z.string().max(2000),
+        priority: z.enum(TaskPriority),
+      })).min(2).max(6),
+    });
+    const structuredModel = model.withStructuredOutput(breakdownSchema, {
+      name: 'task_breakdown',
+    });
+    const proposal = await structuredModel.invoke([
+      new SystemMessage(
+        'Break the user task into 2-6 concrete, ordered, independently actionable subtasks. ' +
+        'Keep each title concise. Do not add deadlines or claim the subtasks have been saved. ' +
+        'Use HIGH sparingly; use MEDIUM when the source task priority is not enough to infer urgency.',
+      ),
+      new HumanMessage(JSON.stringify({
+        title: task.title,
+        description: task.description,
+        priority: task.priority,
+      })),
+    ]);
+
+    return proposal;
+  }
+
   async chat(ownerId: string, message: string): Promise<{ reply: string }> {
     const apiKey = this.config.get<string>('OPENAI_API_KEY');
     if (!apiKey) {

@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { AssistantChatDto } from './assistant.dto';
+import { AssistantBreakdownDto, AssistantChatDto } from './assistant.dto';
 import { AssistantService } from './assistant.service';
 
 @ApiTags('assistant')
@@ -16,5 +16,10 @@ export class AssistantController {
   @Post('chat')
   chat(@CurrentUser() user: AuthUser, @Body() dto: AssistantChatDto) {
     return this.assistantService.chat(user.userId, dto.message);
+  }
+
+  @Post('breakdown')
+  breakdown(@CurrentUser() user: AuthUser, @Body() dto: AssistantBreakdownDto) {
+    return this.assistantService.breakdown(user.userId, dto.taskId);
   }
 }

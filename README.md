@@ -13,6 +13,7 @@ A full-stack task workspace with a LangGraph-powered assistant, built with React
 - **API docs:** Swagger UI at `/docs`.
 - **Health check:** `/api/health` verifies the database connection.
 - **AI assistant:** LangGraph agent with task tools, powered by an OpenAI chat model.
+- **AI task breakdown:** generates a validated 2–6 step proposal for a task; each step is reviewed and explicitly added by the user.
 - **Web app:** responsive React workspace with authentication, task management and AI chat.
 - **Testing:** unit tests for the service layer with Jest and a mocked repository.
 - **DevOps:** Dockerfile (multi-stage), docker-compose with PostgreSQL, GitHub Actions CI.
@@ -56,6 +57,7 @@ The Docker web service is available at `http://localhost:5173`.
 | PATCH | `/api/tasks/:id` | Update a task |
 | DELETE | `/api/tasks/:id` | Delete a task |
 | POST | `/api/assistant/chat` | Chat with the authenticated task assistant |
+| POST | `/api/assistant/breakdown` | Generate a human-reviewed task breakdown (`{ "taskId": "<uuid>" }`) |
 | GET | `/api/health` | Health and database check |
 
 Send the token as `Authorization: Bearer <token>` on task endpoints.
@@ -69,7 +71,7 @@ npm ci --prefix web
 npm --prefix web run build
 ```
 
-The CI workflow builds and tests the API and type-checks/builds the web app.
+The CI workflow builds and tests the API and type-checks/builds the web app. Assistant breakdown proposals are tested for owner scoping and structured generation.
 
 ## Notes
 

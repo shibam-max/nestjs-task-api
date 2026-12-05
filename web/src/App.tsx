@@ -16,6 +16,8 @@ type Task = {
   dueDate: string | null;
   createdAt: string;
 };
+type ProposedStep = { title: string; description: string; priority: TaskPriority };
+type BreakdownProposal = { task: Task; steps: ProposedStep[] };
 type AuthResponse = { accessToken: string; tokenType: string };
 type ChatMessage = { role: 'assistant' | 'user'; content: string };
 
@@ -51,6 +53,8 @@ function App() {
   const [filter, setFilter] = useState<'ALL' | TaskStatus>('ALL');
   const [search, setSearch] = useState('');
   const [showNewTask, setShowNewTask] = useState(false);
+  const [breakdownProposal, setBreakdownProposal] = useState<BreakdownProposal | null>(null);
+  const [breakdownBusyId, setBreakdownBusyId] = useState('');
   const [chat, setChat] = useState<ChatMessage[]>([
     { role: 'assistant', content: 'Hi, I’m your planning partner. Ask me to organize your day or make a change to your tasks.' },
   ]);
@@ -125,6 +129,40 @@ function App() {
       setTasks((current) => current.filter((item) => item.id !== task.id));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not delete task.');
+    }
+  }
+
+  async function breakdownTask(task: Task) {
+    setBreakdownBusyId(task.id);
+    setError('');
+    try {
+      const proposal = await request<{ steps: ProposedStep[] }>('/assistant/breakdown', token, {
+        method: 'POST',
+        body: JSON.stringify({ taskId: task.id }),
+      });
+      setBreakdownProposal({ task, steps: proposal.steps });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not break down this task.');
+    } finally {
+      setBreakdownBusyId('');
+    }
+  }
+
+  async function createProposedTask(step: ProposedStep) {
+    try {
+      await request<Task>('/tasks', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: step.title,
+          description: step.description,
+          priority: step.priority,
+        }),
+      });
+      await loadTasks();
+      return true;
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not create the proposed task.');
+      return false;
     }
   }
 
@@ -213,7 +251,7 @@ function App() {
               {!loading && filteredTasks.length === 0 ? (
                 <div className="empty-state"><span className="empty-icon"><Check size={19} /></span><strong>{search ? 'No matching tasks' : 'A clean slate.'}</strong><span>{search ? 'Try another search.' : 'Add a task or ask your AI assistant to help you plan.'}</span></div>
               ) : null}
-              {!loading && filteredTasks.map((task) => <TaskRow key={task.id} task={task} onStatus={changeStatus} onDelete={deleteTask} />)}
+              {!loading && filteredTasks.map((task) => <TaskRow key={task.id} task={task} onStatus={changeStatus} onDelete={deleteTask} onBreakdown={breakdownTask} breakdownBusyId={breakdownBusyId} />)}
             </div>
             <div className="task-footer"><span>Showing {filteredTasks.length} of {tasks.length} tasks</span><span>Synced just now <span className="live-dot" /></span></div>
           </section>
@@ -250,6 +288,11 @@ function App() {
       </section>
 
       {showNewTask && <NewTaskModal onClose={() => setShowNewTask(false)} onCreate={createTask} />}
+      {breakdownProposal && <BreakdownModal
+        proposal={breakdownProposal}
+        onClose={() => setBreakdownProposal(null)}
+        onCreate={createProposedTask}
+      />}
     </main>
   );
 }
@@ -258,12 +301,15 @@ function SummaryStat({ label, value, icon, tone }: { label: string; value: numbe
   return <div className="stat-item"><span className={`stat-icon ${tone}`}>{icon}</span><span className="stat-number">{value}</span><span className="stat-label">{label}</span></div>;
 }
 
-function TaskRow({ task, onStatus, onDelete }: {
+function TaskRow({ task, onStatus, onDelete, onBreakdown, breakdownBusyId }: {
   task: Task;
   onStatus: (task: Task, status: TaskStatus) => void;
   onDelete: (task: Task) => void;
+  onBreakdown: (task: Task) => void;
+  breakdownBusyId: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const breakdownBusy = breakdownBusyId === task.id;
   return (
     <article className={`task-row ${task.status === 'DONE' ? 'is-done' : ''}`}>
       <button className={`task-check ${task.status === 'DONE' ? 'checked' : ''}`} title={task.status === 'DONE' ? 'Mark to do' : 'Mark complete'} onClick={() => onStatus(task, task.status === 'DONE' ? 'TODO' : 'DONE')}>
@@ -273,9 +319,58 @@ function TaskRow({ task, onStatus, onDelete }: {
         {task.description && <p className="task-description">{task.description}</p>}
         <div className="task-meta"><span className={`status-label ${task.status.toLowerCase()}`}><span />{statusNames[task.status]}</span><span className={`priority-label ${task.priority.toLowerCase()}`}>{task.priority.toLowerCase()} priority</span>{task.dueDate && <span className="due-date">Due {new Date(task.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}</div>
       </div>
-      <div className="task-actions"><div className="status-menu-wrap"><button className="icon-button task-menu-trigger" aria-label="Change task status" title="Change status" onClick={() => setMenuOpen((open) => !open)}><ChevronDown size={16} /></button>{menuOpen && <div className="status-menu">{(['TODO', 'IN_PROGRESS', 'DONE'] as TaskStatus[]).map((status) => <button key={status} onClick={() => { onStatus(task, status); setMenuOpen(false); }}>{statusNames[status]}</button>)}</div>}</div><button className="icon-button delete-task" title="Delete task" aria-label="Delete task" onClick={() => onDelete(task)}><Trash2 size={15} /></button></div>
+      <div className="task-actions">
+        <button className="icon-button" aria-label="Break down task with AI" title="Break down with AI" disabled={Boolean(breakdownBusyId)} onClick={() => onBreakdown(task)}>
+          {breakdownBusy ? <LoaderCircle className="spin" size={15} /> : <Sparkles size={15} />}
+        </button>
+        <div className="status-menu-wrap"><button className="icon-button task-menu-trigger" aria-label="Change task status" title="Change status" onClick={() => setMenuOpen((open) => !open)}><ChevronDown size={16} /></button>{menuOpen && <div className="status-menu">{(['TODO', 'IN_PROGRESS', 'DONE'] as TaskStatus[]).map((status) => <button key={status} onClick={() => { onStatus(task, status); setMenuOpen(false); }}>{statusNames[status]}</button>)}</div>}</div>
+        <button className="icon-button delete-task" title="Delete task" aria-label="Delete task" onClick={() => onDelete(task)}><Trash2 size={15} /></button>
+      </div>
     </article>
   );
+}
+
+function BreakdownModal({ proposal, onClose, onCreate }: {
+  proposal: BreakdownProposal;
+  onClose: () => void;
+  onCreate: (step: ProposedStep) => Promise<boolean>;
+}) {
+  const [addedSteps, setAddedSteps] = useState<number[]>([]);
+  const [busyIndex, setBusyIndex] = useState<number | null>(null);
+
+  async function addStep(step: ProposedStep, index: number) {
+    setBusyIndex(index);
+    if (await onCreate(step)) setAddedSteps((current) => [...current, index]);
+    setBusyIndex(null);
+  }
+
+  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="task-modal breakdown-modal" role="dialog" aria-modal="true" aria-labelledby="breakdown-title">
+      <div className="modal-header">
+        <div><p className="eyebrow">AI TASK BREAKDOWN</p><h2 id="breakdown-title">Review proposed steps</h2></div>
+        <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+      </div>
+      <p className="breakdown-source">For: <strong>{proposal.task.title}</strong>. Nothing is saved until you add a step.</p>
+      <ol className="breakdown-steps">
+        {proposal.steps.map((step, index) => {
+          const added = addedSteps.includes(index);
+          const busy = busyIndex === index;
+          return <li key={`${index}-${step.title}`}>
+            <div className="breakdown-step-copy">
+              <strong>{step.title}</strong>
+              <span>{step.description}</span>
+              <small>{step.priority.toLowerCase()} priority</small>
+            </div>
+            <button className={added ? 'secondary-button' : 'primary-button'} disabled={added || busy} onClick={() => void addStep(step, index)}>
+              {busy ? <LoaderCircle className="spin" size={14} /> : added ? <Check size={14} /> : <Plus size={14} />}
+              {added ? 'Added' : 'Add task'}
+            </button>
+          </li>;
+        })}
+      </ol>
+      <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Done</button></div>
+    </section>
+  </div>;
 }
 
 function NewTaskModal({ onClose, onCreate }: { onClose: () => void; onCreate: (title: string, priority: TaskPriority, dueDate: string) => Promise<void> }) {
